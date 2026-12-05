@@ -153,7 +153,7 @@ const HTML_PAGE = `<!DOCTYPE html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Steam Web Refresh Token 產生器 (無痕版)</title>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #171a21; color: #c7d5e0; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
     .card { background: #1b2838; padding: 2rem; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); max-width: 460px; width: 90%; text-align: center; }
@@ -174,7 +174,7 @@ const HTML_PAGE = `<!DOCTYPE html>
     <h2>Steam Refresh Token 獲取</h2>
     <p class="desc">點擊下方按鈕產生一次性登入二維碼，使用手機 Steam App 掃描確認後，將直接提取純 Web <code>refresh_token</code> 並銷毀所有會話狀態。</p>
     <button id="start-btn" onclick="startLogin()">產生 Steam 掃碼二維碼</button>
-    <div id="qr-box"><canvas id="qr-canvas"></canvas></div>
+    <div id="qr-box"><div id="qr-container"></div></div>
     <div id="status" class="status"></div>
     <div id="result-box">
       <p style="font-size:0.85rem; color:#a4d007; margin-bottom:6px;">✓ 獲取成功（純 Web Refresh Token）：</p>
@@ -189,7 +189,11 @@ const HTML_PAGE = `<!DOCTYPE html>
     async function startLogin() {
       clearInterval(pollTimer);
       document.getElementById("result-box").style.display = "none";
-      document.getElementById("qr-box").style.display = "none";
+      const qrBox = document.getElementById("qr-box");
+      const qrContainer = document.getElementById("qr-container");
+      qrBox.style.display = "none";
+      qrContainer.innerHTML = "";
+
       const btn = document.getElementById("start-btn");
       const status = document.getElementById("status");
       btn.disabled = true;
@@ -200,9 +204,13 @@ const HTML_PAGE = `<!DOCTYPE html>
         const data = await res.json();
         if (!data.challengeUrl) throw new Error(data.error || "無法取得二維碼");
 
-        const canvas = document.getElementById("qr-canvas");
-        await QRCode.toCanvas(canvas, data.challengeUrl, { width: 220, margin: 1 });
-        document.getElementById("qr-box").style.display = "block";
+        new QRCode(qrContainer, {
+          text: data.challengeUrl,
+          width: 220,
+          height: 220,
+          correctLevel: QRCode.CorrectLevel.M
+        });
+        qrBox.style.display = "block";
         status.textContent = "請使用手機 Steam App 掃描上方二維碼並確認登入...";
         btn.disabled = false;
         btn.textContent = "重新產生二維碼";
